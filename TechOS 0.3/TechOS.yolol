@@ -1,0 +1,17 @@
+if :b or not ok then goto15 end j=3+:op :op=0 goto j
+s-- if s<0 then s=3 end goto5
+:bk=0 if :ac then :ac=0 goto 8+s end goto1
+s++ if s>3 then s=0 end goto5
+m0=y m1=y m2=y m3=y if s==0 then m0=x end if s==1 then m1=x end
+if s==2 then m2=x end if s==3 then m3=x end
+:s="TechOS 0.3"+m0+"Prop"+m1+"Reator"+m2+"Bateria"+m3+"Calor" goto1
+p=0 if :gm then p=:gas*100/:gm end :s="Propelente\n"+p+"%" goto12
+r=0 a=:c1+:c2+:c3 if a then r=(:f1+:f2+:f3)*100/a end goto13
+b=0 if :bm then b=:batt*100/:bm end :s="Bateria\n"+b+"%" goto12
+c=0 if :mcl then c=:cl*100/:mcl end goto14
+if :bk or :b then :bk=0 :ac=0 goto5 end goto 8+s
+:s="Reator\nFuel: "+r+"%\nRate: "+:genrate+"%" goto12
+:s="Calor\nHeat: "+:rad+"%\nCool: "+c+"%" goto12
+:b=0 ok=0 k=0 g="" x="\n>" y="\n-"
+g+="#" k++ :s="Iniciando sistema\n["+g+"]" if k<10 then goto16 end
+ok=1 s=0 goto5

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colar YOLOL</title>
+<style>
+  :root {
+    --bg: #0f1216; --painel: #171b21; --linha: #222831; --texto: #d8dee6; --fraco: #8a94a3;
+    --acento: #4fb3ff; --ok: #4cc38a; --aviso: #e6b450; --erro: #ef6b73;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--texto); font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--fraco); margin: 0 0 16px; }
+  .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  button, label.botao {
+    background: var(--linha); color: var(--texto); border: 1px solid #333b46; border-radius: 6px;
+    padding: 7px 12px; font: inherit; cursor: pointer;
+  }
+  button:hover, label.botao:hover { border-color: var(--acento); }
+  button.principal { background: var(--acento); color: #06121d; border-color: var(--acento); font-weight: 600; }
+  button:disabled { opacity: .4; cursor: default; }
+  #arquivo { display: none; }
+  #soltar {
+    border: 2px dashed #333b46; border-radius: 8px; padding: 14px; text-align: center; color: var(--fraco);
+    margin-bottom: 12px;
+  }
+  #soltar.ativo { border-color: var(--acento); color: var(--texto); }
+  #abas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  #abas button.atual { border-color: var(--acento); color: var(--acento); }
+  #colado { width: 100%; min-height: 160px; background: var(--painel); color: var(--texto); border: 1px solid #333b46;
+    border-radius: 6px; padding: 10px; font: 14px/1.5 ui-monospace, monospace; display: none; margin-bottom: 12px; }
+  #resumo { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .selo { background: var(--painel); border: 1px solid var(--linha); border-radius: 6px; padding: 6px 10px; }
+  .selo b { font-weight: 600; }
+  .ok { color: var(--ok); } .aviso { color: var(--aviso); } .erro { color: var(--erro); }
+  #passo { background: var(--painel); border: 1px solid var(--linha); border-radius: 8px; padding: 14px; margin-bottom: 12px; display: none; }
+  #passo .codigo { font: 16px/1.5 ui-monospace, monospace; background: var(--bg); padding: 10px; border-radius: 6px;
+    white-space: pre; overflow-x: auto; margin: 8px 0; min-height: 44px; }
+  table { width: 100%; border-collapse: collapse; background: var(--painel); border-radius: 8px; overflow: hidden; }
+  td { padding: 4px 8px; border-top: 1px solid var(--linha); vertical-align: top; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #1d232b; }
+  tr.copiada td { background: #16321f; }
+  tr.atual td { background: #13283a; }
+  td.n { color: var(--fraco); text-align: right; width: 32px; font: 13px ui-monospace, monospace; }
+  td.c { font: 14px/1.5 ui-monospace, monospace; white-space: pre; overflow-x: auto; max-width: 0; width: 100%; }
+  td.t { width: 120px; }
+  .medidor { height: 6px; background: var(--linha); border-radius: 3px; margin-top: 7px; }
+  .medidor i { display: block; height: 100%; border-radius: 3px; background: var(--ok); }
+  .tam { font: 12px ui-monospace, monospace; color: var(--fraco); }
+  .msgs { font-size: 13px; margin-top: 2px; white-space: normal; font-family: system-ui, sans-serif; }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ok); color: #05170d;
+    padding: 8px 14px; border-radius: 6px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.mostra { opacity: 1; }
+  .dica { color: var(--fraco); font-size: 13px; margin-top: 16px; }
+  kbd { background: var(--linha); border-radius: 4px; padding: 1px 5px; font: 12px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Colar YOLOL</h1>
+  <p class="sub">Confere o script contra os limites do chip e copia para você colar no jogo, inteiro ou linha a linha.</p>
+
+  <div class="barra">
+    <label class="botao" for="arquivo">Abrir .yolol</label>
+    <input id="arquivo" type="file" accept=".yolol,.txt" multiple>
+    <button id="btnColar">Colar texto</button>
+    <button id="btnTudo" class="principal" disabled>Copiar tudo</button>
+    <button id="btnPasso" disabled>Linha a linha</button>
+  </div>
+
+  <div id="soltar">Arraste arquivos .yolol para cá</div>
+  <textarea id="colado" placeholder="Cole o código YOLOL aqui"></textarea>
+  <div id="abas"></div>
+  <div id="resumo"></div>
+
+  <div id="passo">
+    <div>Linha <b id="passoN">1</b> de <b id="passoT">1</b></div>
+    <div class="codigo" id="passoCodigo"></div>
+    <div class="barra" style="margin:0">
+      <button id="btnAnterior">Anterior</button>
+      <button id="btnCopiarAvancar" class="principal">Copiar e ir para a próxima</button>
+      <button id="btnSair">Sair</button>
+    </div>
+  </div>
+
+  <table><tbody id="linhas"></tbody></table>
+
+  <p class="dica">Clique numa linha para copiar só ela. No modo linha a linha, <kbd>Espaço</kbd> ou <kbd>Enter</kbd>
+    copia e avança, <kbd>←</kbd> volta. Linhas vazias também contam no chip, então o modo linha a linha passa por elas.</p>
+</main>
+<div id="toast"></div>
+
+<script>
+const MAX_LINHAS = 20, MAX_CHARS = 70;
+const PALAVRAS = ["if", "then", "else", "end", "goto", "and", "or", "not"];
+const ADVANCED = ["abs", "sqrt"];
+const PROFESSIONAL = ["sin", "cos", "tan", "asin", "acos", "atan"];
+
+let scripts = [];   // {nome, texto}
+let atual = -1;
+let passo = -1;
+
+// Separa a linha em código fora de strings e acusa aspas sem fechar.
+// A barra invertida escapa o caractere seguinte, como no "\n".
+function semStrings(linha) {
+  let fora = "", dentro = false, aberta = false;
+  for (let i = 0; i < linha.length; i++) {
+    const ch = linha[i];
+    if (dentro) {
+      if (ch === "\\") { i++; continue; }
+      if (ch === '"') { dentro = false; fora += '""'; }
+    } else if (ch === '"') { dentro = true; aberta = true; }
+    else fora += ch;
+  }
+  return { fora, aberta: dentro };
+}
+
+function analisar(texto) {
+  const linhas = texto.replace(/\r/g, "").replace(/\n+$/, "").split("\n");
+  let nivel = 0;  // 0 Basic, 1 Advanced, 2 Professional
+  const res = linhas.map((linha, i) => {
+    const msgs = [];
+    const { fora, aberta } = semStrings(linha);
+    if (linha.length > MAX_CHARS) msgs.push(["erro", `${linha.length} caracteres: o limite é ${MAX_CHARS}`]);
+    if (aberta) msgs.push(["erro", "aspas sem fechar (atenção: \\\" é uma aspa escapada)"]);
+    if (/\s$/.test(linha)) msgs.push(["aviso", "espaço sobrando no fim, que também conta nos 70"]);
+    if (/:\d/.test(fora)) msgs.push(["aviso", "campo começando com número (ex. :0), provavelmente inválido"]);
+    if (/\/\//.test(fora)) msgs.push(["info", "comentário: conta nos 70 caracteres"]);
+
+    const tokens = fora.toLowerCase().match(/[a-z_][a-z0-9_]*/g) || [];
+    let ifs = 0, ends = 0;
+    for (const t of tokens) {
+      if (t === "if") ifs++;
+      else if (t === "end") ends++;
+      if (ADVANCED.includes(t)) nivel = Math.max(nivel, 1);
+      if (PROFESSIONAL.includes(t)) nivel = Math.max(nivel, 2);
+      if (PALAVRAS.includes(t) || ADVANCED.includes(t) || PROFESSIONAL.includes(t) || /^goto\w+$/.test(t)) continue;
+      const achou = PALAVRAS.find(p => t.includes(p));
+      if (achou) msgs.push(["aviso", `o nome "${t}" contém "${achou}" e pode ser lido errado`]);
+    }
+    if (ifs !== ends) msgs.push(["erro", `${ifs} if e ${ends} end: o if precisa fechar na mesma linha`]);
+    if (/[%^]/.test(fora) || /!(?!=)/.test(fora)) nivel = Math.max(nivel, 1);
+
+    for (const m of fora.toLowerCase().matchAll(/goto\s*(\d+)(?!\s*[-+*\/%^])/g)) {
+      const n = +m[1];
+      if (n < 1 || n > MAX_LINHAS) msgs.push(["aviso", `goto ${n} fica fora de 1–20 e o jogo ajusta o valor`]);
+      else if (n > linhas.length) msgs.push(["aviso", `goto ${n} vai para uma linha vazia (o script tem ${linhas.length})`]);
+    }
+    return { linha, msgs };
+  });
+  return { res, nivel, total: linhas.length };
+}
+
+const $ = id => document.getElementById(id);
+
+function toast(txt) {
+  const t = $("toast");
+  t.textContent = txt;
+  t.classList.add("mostra");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("mostra"), 1400);
+}
+
+async function copiar(txt, aviso) {
+  try {
+    await navigator.clipboard.writeText(txt);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  toast(aviso);
+}
+
+function textoAtual() {
+  return atual >= 0 ? scripts[atual].texto : "";
+}
+
+function desenhar() {
+  const texto = textoAtual();
+  const tem = texto.trim() !== "";
+  $("btnTudo").disabled = $("btnPasso").disabled = !tem;
+
+  $("abas").innerHTML = "";
+  scripts.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.textContent = s.nome;
+    if (i === atual) b.className = "atual";
+    b.onclick = () => { atual = i; passo = -1; desenhar(); };
+    $("abas").appendChild(b);
+  });
+
+  const corpo = $("linhas");
+  corpo.innerHTML = "";
+  $("resumo").innerHTML = "";
+  if (!tem) { $("passo").style.display = "none"; return; }
+
+  const { res, nivel, total } = analisar(texto);
+  const erros = res.reduce((n, r) => n + r.msgs.filter(m => m[0] === "erro").length, 0) + (total > MAX_LINHAS ? 1 : 0);
+  const avisos = res.reduce((n, r) => n + r.msgs.filter(m => m[0] === "aviso").length, 0);
+  const chip = ["Basic", "Advanced", "Professional"][nivel];
+  const selos = [
+    [`<b class="${total > MAX_LINHAS ? "erro" : "ok"}">${total}/${MAX_LINHAS}</b> linhas`],
+    [`chip mínimo: <b>${chip}</b>`],
+    [erros ? `<b class="erro">${erros}</b> erro${erros > 1 ? "s" : ""}` : `<b class="ok">sem erros</b>`],
+    [`<b class="${avisos ? "aviso" : "ok"}">${avisos}</b> aviso${avisos === 1 ? "" : "s"}`],
+  ];
+  if (total > MAX_LINHAS) selos.push([`<b class="erro">passa de ${MAX_LINHAS} linhas: não cabe num chip</b>`]);
+  $("resumo").innerHTML = selos.map(s => `<span class="selo">${s[0]}</span>`).join("");
+
+  res.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    if (i === passo) tr.className = "atual";
+    const pct = Math.min(100, r.linha.length / MAX_CHARS * 100);
+    const cor = r.linha.length > MAX_CHARS ? "var(--erro)" : r.linha.length > 64 ? "var(--aviso)" : "var(--ok)";
+    const msgs = r.msgs.map(([tipo, m]) =>
+      `<div class="${tipo === "info" ? "" : tipo}">${tipo === "erro" ? "✖" : tipo === "aviso" ? "⚠" : "ℹ"} ${esc(m)}</div>`).join("");
+    tr.innerHTML = `<td class="n">${i + 1}</td>
+      <td class="c">${esc(r.linha) || '<span class="tam">(vazia)</span>'}<div class="msgs">${msgs}</div></td>
+      <td class="t"><span class="tam">${r.linha.length}/${MAX_CHARS}</span><div class="medidor"><i style="width:${pct}%;background:${cor}"></i></div></td>`;
+    tr.onclick = () => {
+      copiar(r.linha, `Linha ${i + 1} copiada`);
+      tr.classList.add("copiada");
+    };
+    corpo.appendChild(tr);
+  });
+
+  if (passo >= 0) {
+    $("passo").style.display = "block";
+    $("passoN").textContent = passo + 1;
+    $("passoT").textContent = res.length;
+    $("passoCodigo").textContent = res[passo].linha || "(linha vazia: deixe a linha do chip em branco)";
+    $("btnAnterior").disabled = passo === 0;
+  } else {
+    $("passo").style.display = "none";
+  }
+}
+
+function esc(s) {
+  return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+function adicionar(nome, texto) {
+  const i = scripts.findIndex(s => s.nome === nome);
+  if (i >= 0) { scripts[i].texto = texto; atual = i; }
+  else { scripts.push({ nome, texto }); atual = scripts.length - 1; }
+  passo = -1;
+  desenhar();
+}
+
+async function lerArquivos(lista) {
+  for (const f of lista) adicionar(f.name, await f.text());
+}
+
+$("arquivo").onchange = e => { lerArquivos(e.target.files); e.target.value = ""; };
+
+const zona = $("soltar");
+["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); zona.classList.add("ativo"); }));
+["dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); zona.classList.remove("ativo"); }));
+document.addEventListener("drop", e => lerArquivos(e.dataTransfer.files));
+
+$("btnColar").onclick = () => {
+  const ta = $("colado");
+  const abrir = ta.style.display !== "block";
+  ta.style.display = abrir ? "block" : "none";
+  if (abrir) { ta.focus(); if (!scripts.some(s => s.nome === "colado")) adicionar("colado", ta.value); }
+};
+$("colado").oninput = e => adicionar("colado", e.target.value);
+
+$("btnTudo").onclick = () => copiar(textoAtual().replace(/\r/g, "").replace(/\n+$/, ""), "Script inteiro copiado");
+$("btnPasso").onclick = () => { passo = 0; desenhar(); $("passo").scrollIntoView({ block: "nearest" }); };
+$("btnSair").onclick = () => { passo = -1; desenhar(); };
+$("btnAnterior").onclick = () => { if (passo > 0) { passo--; desenhar(); } };
+$("btnCopiarAvancar").onclick = copiarAvancar;
+
+function copiarAvancar() {
+  const linhas = analisar(textoAtual()).res;
+  const n = passo;
+  copiar(linhas[n].linha, `Linha ${n + 1} copiada`);
+  if (n < linhas.length - 1) passo++;
+  else { passo = -1; toast("Última linha copiada"); }
+  desenhar();
+}
+
+document.addEventListener("keydown", e => {
+  if (passo < 0 || e.target.tagName === "TEXTAREA") return;
+  if (e.key === " " || e.key === "Enter") { e.preventDefault(); copiarAvancar(); }
+  if (e.key === "ArrowLeft" && passo > 0) { passo--; desenhar(); }
+  if (e.key === "Escape") { passo = -1; desenhar(); }
+});
+
+desenhar();
+</script>
+</body>
+</html>
